@@ -36,4 +36,4 @@ Pagination uses `created_gt` on the last timestamp. If a full page ends inside a
 - The separate [Sybil boundary model](https://github.com/thetarocks/dao-sybil-resilience) assumes equal identity splits and fixed opposing votes; it is not an observed attack.
 - The [main portfolio](https://github.com/thetarocks/catalyst-lab) contains the interactive site, analytical checks and explanations. No delegate endorsement or deployed governance change is claimed.
 
-Documentation and portfolio work use coding assistance. Treat the source and assumptions as inspectable research-in-progress artifacts, not a production governance system.
+Treat the source and assumptions as inspectable research-in-progress artifacts, not a production governance system.
