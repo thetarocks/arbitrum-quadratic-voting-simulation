@@ -1,2 +1,14 @@
-master_proposals_data.csv
 *.csv
+!archive/*.csv
+/recovered_ballots/
+/raw_votes/
+/governance_frontier/
+/cross_dao/
+/research_extension/
+/reproducibility_release*/
+*.zip
+*.log
+*.tmp
+.venv/
+__pycache__/
+.DS_Store

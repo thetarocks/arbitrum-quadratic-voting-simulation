@@ -1,39 +1,43 @@
-# Arbitrum quadratic-voting counterfactual pipeline
+# Arbitrum quadratic voting simulation
 
-## Run locally in 2 commands
+What changes if each wallet keeps its observed choice but receives the square root of its Snapshot voting power? **Three of 14 validated proposals changed winners.** Including the provisional Grants result gives four of 15. This is a fixed-ballot counterfactual for a selected high-turnout sample.
 
-From a cloned checkout with Python 3.9+:
+| Proposal | Linear winner | Square-root winner | Recovery |
+|---|---|---|---|
+| ACryptoS LTIPP | Abstain | For | Passed |
+| Arbitrum Coalition | Do Not Fund The Coalition | Fund The Coalition | Passed |
+| Security Enhancement | Against | For | Passed |
+| Grants Milestone 1 | For | Against | Provisional |
+
+## Inspect the December 10, 2026 recovery
+
+Use Python 3.9+ from the repository root. The default report runs offline after installation.
 
 ```sh
 python3 -m pip install -r requirements.txt
 python3 simulate.py
+python3 -m unittest
 ```
 
-The second command queries the public Snapshot GraphQL API and can download hundreds of thousands of votes. It writes checkpoints to `raw_votes/`, a proposal manifest, `master_proposals_data.csv` and `reproducible_batch_results.csv`. It may take substantial time and depends on API availability; do not expect a quick offline demo. For a lightweight browser preview, open [the portfolio](https://yourcatalyst.in/#research).
+The [fixed manifest](proposals_manifest.json) reports 866,320 votes. The [recovery audit](archive/recovery_audit.csv) counts 866,324 records. Five have zero power, leaving **866,319 positive-power ballots** for the analysis. Counts can include the same wallet on multiple proposals.
 
-## Question and public paper
+Grants had 49,535 records against 49,531 expected and about 7.738 excess voting power. The discrepancy remains unresolved. The audit checks counts, duplicate IDs and wallets, choices, voting power, and total and per-choice reconstruction errors. Passing these checks does not guarantee historical completeness.
 
-How would the winning choice change if the same observed votes received square-root rather than linear token weight? See the [SSRN preprint](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7103878). Holding observed votes fixed is a counterfactual assumption; it does not model how a different rule changes participation or behavior.
+- [Square-root results](archive/square_root.csv) include named choices, validation flags and the inputs to the [Sybil analysis](https://github.com/thetarocks/dao-sybil-resilience).
+- [Proposal results](archive/proposal_results.csv) use one-based choice IDs and report linear concentration, both margins and thresholds. Mean linear Gini was 0.995015.
+- [Rule summaries](archive/frontier_summary.csv) cover 101 exponents from 0 to 1 in steps of 0.01, with separate validated and full samples. The [six winner transitions](archive/winner_transitions.csv) are grid intervals.
 
-## Archived grounding
+## Recompute from ballots
 
-The committed `proposals_manifest.json` contains **15 selected proposals**, with reported vote counts summing to **866,320**. Recorded `scores_total` ranges from **42.1 million to 240.5 million per proposal**. Counts across proposals may include repeat participants; scores are neither dollars nor unique token holdings. Metadata totals are distinct from the paper's processed ballot count.
+Run `python3 recover_ballots.py` (also available as `python3 get_data.py`). This can take a long time. It queries Snapshot for the fixed IDs, rechecks every full page’s final timestamp, deduplicates by vote ID and reuses per-proposal checkpoints in `recovered_ballots/`. Start in a fresh checkout for a new download. The live API may return different records.
 
-Inspect every proposal ID, choice, timestamp, block and score in [the manifest](proposals_manifest.json). The portfolio publishes a [source-hashed aggregation](https://yourcatalyst.in/evidence/arbitrum-manifest-summary.json). Full frozen ballot CSVs are not committed, so the current repository alone is insufficient for an independent ballot-level replication of the paper.
+Recovery exits unsuccessfully if any check fails. Inspect `recovered_ballots/recovery_audit.csv` before proceeding. The December run flagged Grants. To retain reviewed provisional results alongside the validated subset, run these commands separately after review.
 
-## Under the hood
+```sh
+python3 simulate.py --recompute
+python3 extend_research.py
+```
 
-`simulate.py` selects closed `basic` / `single-choice` proposals → requests vote pages from `https://hub.snapshot.org/graphql` → checkpoints votes → maps choices and computes linear / square-root tallies → reports concentration and reconstruction differences.
+The first runs `governance_frontier.py` and writes the full grid, square-root export and figures to `governance_frontier/`. The second writes proposal diagnostics and transitions to `research_extension/`. Archived results stay separate. Raw wallet records are excluded from Git.
 
-Pagination uses `created_gt` on the last timestamp. If a full page ends inside a group of votes sharing a timestamp, later votes at that timestamp can be skipped. Reconstruction totals therefore matter; timestamp pagination should not be described as guaranteed exhaustive collection. A robust extension would explicitly handle equal-timestamp boundaries and archive a frozen raw-data release.
-
-`get_data.py` is a separate earlier collection script. `simulate.py` contains the fuller counterfactual and concentration pipeline. Fetching current top proposals can change the selection relative to the committed manifest; preserve a frozen copy before rerunning if you want to compare results.
-
-## Reproducibility boundaries
-
-- The proposal selection is not representative of all DAO decisions.
-- Metadata can be checked offline, but raw ballot reconstruction requires collection and source checks.
-- The separate [Sybil boundary model](https://github.com/thetarocks/dao-sybil-resilience) assumes equal identity splits and fixed opposing votes; it is not an observed attack.
-- The [main portfolio](https://github.com/thetarocks/catalyst-lab) contains the interactive site, analytical checks and explanations. No delegate endorsement or deployed governance change is claimed.
-
-Treat the source and assumptions as inspectable research-in-progress artifacts, not a production governance system.
+[Working paper](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7103878). The model holds participation, delegation and choices fixed. It cannot predict how voters would respond to a different rule.
